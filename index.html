@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-900 text-slate-100">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kapture Finance - Maya Voice AI Agent Workspace</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              900: '#312e81',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom scrollbar and animations */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); opacity: 0.8; }
+      50% { transform: scale(1.15); opacity: 0.3; }
+      100% { transform: scale(0.95); opacity: 0.8; }
+    }
+    .animate-pulse-ring { animation: pulse-ring 2s infinite ease-in-out; }
+
+    @keyframes wave-bars {
+      0%, 100% { height: 8px; }
+      50% { height: 28px; }
+    }
+    .wave-bar { animation: wave-bars 1.2s infinite ease-in-out; }
+    .wave-bar:nth-child(2) { animation-delay: 0.2s; }
+    .wave-bar:nth-child(3) { animation-delay: 0.4s; }
+    .wave-bar:nth-child(4) { animation-delay: 0.1s; }
+    .wave-bar:nth-child(5) { animation-delay: 0.3s; }
+  </style>
+</head>
+<body class="h-full flex flex-col font-sans overflow-hidden bg-slate-950 text-slate-100">
+
+  <header class="bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center justify-between shrink-0">
+    <div class="flex items-center space-x-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white shadow-lg shadow-indigo-500/20 font-bold">
+        <i class="fa-solid fa-headset text-lg"></i>
+      </div>
+      <div>
+        <div class="flex items-center space-x-2">
+          <h1 class="font-bold text-slate-100 tracking-tight">Kapture Voice AI Agent</h1>
+          <span class="text-xs bg-indigo-500/20 text-indigo-300 font-medium px-2 py-0.5 rounded-full border border-indigo-500/30">Maya v2.4</span>
+        </div>
+        <p class="text-xs text-slate-400">Outbound Collections & Compliance Orchestrator</p>
+      </div>
+    </div>
+
+    <div class="hidden md:flex items-center space-x-4 text-xs">
+      <div class="flex items-center space-x-1.5 bg-slate-800/80 px-2.5 py-1 rounded-lg border border-slate-700/50">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span class="text-slate-300">Deepgram STT</span>
+        <span class="text-slate-500">| ~180ms</span>
+      </div>
+      <div class="flex items-center space-x-1.5 bg-slate-800/80 px-2.5 py-1 rounded-lg border border-slate-700/50">
+        <span class="w-2 h-2 rounded-full bg-indigo-400 animate-pulse"></span>
+        <span class="text-slate-300">GPT-4o</span>
+        <span class="text-slate-500">| Active</span>
+      </div>
+      <div class="flex items-center space-x-1.5 bg-slate-800/80 px-2.5 py-1 rounded-lg border border-slate-700/50">
+        <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+        <span class="text-slate-300">Mock Server</span>
+        <span class="text-emerald-400 font-mono">PORT:3000</span>
+      </div>
+    </div>
+
+    <nav class="flex bg-slate-950 p-1 rounded-xl border border-slate-800">
+      <button onclick="switchTab('simulator')" id="tab-btn-simulator" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center space-x-2 bg-indigo-600 text-white shadow-sm transition">
+        <i class="fa-solid fa-phone text-xs"></i>
+        <span>Live Call Simulator</span>
+      </button>
+      <button onclick="switchTab('tests')" id="tab-btn-tests" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 transition">
+        <i class="fa-solid fa-vial text-xs"></i>
+        <span>Test Matrix</span>
+      </button>
+      <button onclick="switchTab('analytics')" id="tab-btn-analytics" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 transition">
+        <i class="fa-solid fa-chart-line text-xs"></i>
+        <span>CRM Logs</span>
+      </button>
+      <button onclick="switchTab('config')" id="tab-btn-config" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 transition">
+        <i class="fa-solid fa-code text-xs"></i>
+        <span>Architecture & Tools</span>
+      </button>
+    </nav>
+  </header>
+
+  <main class="flex-1 overflow-hidden relative">
+
+    <!-- TAB 1: LIVE CALL SIMULATOR -->
+    <section id="tab-simulator" class="h-full flex flex-col lg:flex-row p-4 gap-4 overflow-auto lg:overflow-hidden">
+      
+      <!-- Left Column: Phone Console -->
+      <div class="w-full lg:w-[380px] shrink-0 flex flex-col gap-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+            <span class="text-xs font-semibold text-slate-400 tracking-wider uppercase">Outbound Target</span>
+            <span class="text-xs bg-amber-500/10 text-amber-400 border border-amber-500/20 px-2 py-0.5 rounded font-mono">12 DPD Overdue</span>
+          </div>
+          <div class="mt-3 flex items-center space-x-3">
+            <div class="w-11 h-11 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-200 font-bold text-base">
+              RS
+            </div>
+            <div>
+              <h3 class="font-bold text-slate-100">Rahul Sharma</h3>
+              <p class="text-xs font-mono text-slate-400">ACC-88392 &bull; +91 98765 43210</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 mt-4 text-xs font-mono">
+            <div class="bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+              <span class="text-slate-500 block text-[10px] uppercase tracking-wider font-sans">Overdue Amount</span>
+              <span class="text-emerald-400 font-semibold text-sm">₹8,499.00</span>
+            </div>
+            <div class="bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+              <span class="text-slate-500 block text-[10px] uppercase tracking-wider font-sans">PAN Verification</span>
+              <span class="text-indigo-400 font-semibold text-sm">**** 1234</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 rounded-2xl p-5 shadow-xl flex-1 flex flex-col justify-between relative overflow-hidden">
+          <div id="call-glow" class="absolute inset-0 bg-indigo-600/5 opacity-0 transition-opacity duration-500 pointer-events-none"></div>
+
+          <div class="flex items-center justify-between z-10">
+            <div class="flex items-center space-x-2">
+              <span id="call-status-indicator" class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
+              <span id="call-status-text" class="text-xs font-semibold uppercase tracking-wider text-slate-400">Ready to Call</span>
+            </div>
+            <span id="call-timer" class="font-mono text-xs text-slate-400">00:00</span>
+          </div>
+
+          <div class="my-6 flex flex-col items-center justify-center text-center z-10">
+            <div class="relative mb-4">
+              <div id="avatar-pulse" class="absolute -inset-2 rounded-full bg-indigo-500/20 animate-pulse-ring hidden"></div>
+              <div class="w-20 h-20 rounded-full bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white text-3xl shadow-2xl border-2 border-indigo-400/30 relative">
+                <i id="agent-icon" class="fa-solid fa-user-gear"></i>
+              </div>
+            </div>
+            <h4 class="font-bold text-lg text-slate-100">Maya (AI Collections)</h4>
+            <p id="agent-subtext" class="text-xs text-slate-400 mt-0.5">Kapture Finance Voice Agent</p>
+
+            <div id="waveform" class="flex items-center justify-center space-x-1 h-8 mt-4 opacity-30 transition-opacity duration-300">
+              <span class="w-1 bg-indigo-400 rounded-full wave-bar" style="animation-play-state: paused;"></span>
+              <span class="w-1 bg-indigo-400 rounded-full wave-bar" style="animation-play-state: paused;"></span>
+              <span class="w-1 bg-indigo-400 rounded-full wave-bar" style="animation-play-state: paused;"></span>
+              <span class="w-1 bg-indigo-400 rounded-full wave-bar" style="animation-play-state: paused;"></span>
+              <span class="w-1 bg-indigo-400 rounded-full wave-bar" style="animation-play-state: paused;"></span>
+            </div>
+          </div>
+
+          <div class="space-y-3 z-10">
+            <div class="flex gap-2">
+              <button id="btn-start-call" onclick="startCall()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white py-3 rounded-xl font-semibold text-sm flex items-center justify-center space-x-2 shadow-lg shadow-emerald-600/20 transition">
+                <i class="fa-solid fa-phone-flip"></i>
+                <span>Initiate Call</span>
+              </button>
+              <button id="btn-end-call" onclick="endCall()" disabled class="flex-1 bg-rose-600/30 text-rose-300 border border-rose-500/30 py-3 rounded-xl font-semibold text-sm flex items-center justify-center space-x-2 opacity-50 cursor-not-allowed transition">
+                <i class="fa-solid fa-phone-slash"></i>
+                <span>Hang Up</span>
+              </button>
+            </div>
+            <div class="flex items-center justify-between px-1 text-xs text-slate-400">
+              <label class="flex items-center space-x-2 cursor-pointer">
+                <input type="checkbox" id="toggle-audio-tts" checked class="rounded border-slate-700 bg-slate-900 text-indigo-600 focus:ring-0">
+                <span>Enable Voice TTS Output</span>
+              </label>
+              <span class="text-[10px] text-slate-500">Browser Speech Engine</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center Column: Transcript -->
+      <div class="flex-1 flex flex-col bg-slate-900 border border-slate-800 rounded-2xl shadow-xl overflow-hidden min-h-[450px]">
+        <div class="px-5 py-3.5 bg-slate-900 border-b border-slate-800 flex items-center justify-between shrink-0">
+          <div class="flex items-center space-x-2">
+            <i class="fa-solid fa-comments text-indigo-400 text-sm"></i>
+            <h2 class="font-bold text-slate-200 text-sm">Live Audio Transcript</h2>
+          </div>
+          <button onclick="clearTranscript()" class="text-xs text-slate-400 hover:text-slate-200 px-2 py-1 rounded bg-slate-800 border border-slate-700/60 transition">
+            <i class="fa-solid fa-rotate-left mr-1"></i>Reset
+          </button>
+        </div>
+
+        <div id="transcript-container" class="flex-1 p-5 overflow-y-auto space-y-4">
+          <div id="empty-transcript-msg" class="h-full flex flex-col items-center justify-center text-slate-500 text-center p-6">
+            <div class="w-12 h-12 rounded-full bg-slate-800 flex items-center justify-center text-slate-400 mb-3">
+              <i class="fa-solid fa-phone-volume text-xl"></i>
+            </div>
+            <p class="text-sm font-medium">No active call in progress</p>
+          </div>
+        </div>
+
+        <div id="quick-replies" class="p-3 bg-slate-950/80 border-t border-slate-800/80 flex items-center space-x-2 overflow-x-auto shrink-0 hidden">
+          <span class="text-[10px] text-slate-500 font-mono uppercase tracking-wider shrink-0 mr-1">Quick Prompts:</span>
+          <button onclick="sendQuickReply('yes')" class="quick-btn text-xs bg-slate-800 text-slate-200 px-2.5 py-1 rounded-lg border border-slate-700 whitespace-nowrap">"Yes, speaking"</button>
+          <button onclick="sendQuickReply('1234')" class="quick-btn text-xs bg-indigo-950/60 text-indigo-300 px-2.5 py-1 rounded-lg border border-indigo-700/50 whitespace-nowrap">"PAN 1234"</button>
+          <button onclick="sendQuickReply('9999')" class="quick-btn text-xs bg-rose-950/40 text-rose-300 px-2.5 py-1 rounded-lg border border-rose-800/50 whitespace-nowrap">"PAN 9999 (Fail)"</button>
+          <button onclick="sendQuickReply('I will pay on Friday.')" class="quick-btn text-xs bg-emerald-950/50 text-emerald-300 px-2.5 py-1 rounded-lg border border-emerald-700/50 whitespace-nowrap">"Pay on Friday"</button>
+          <button onclick="sendQuickReply('Stop calling me!')" class="quick-btn text-xs bg-rose-900/30 text-rose-300 px-2.5 py-1 rounded-lg border border-rose-800/60 whitespace-nowrap">"Request DNC"</button>
+        </div>
+
+        <div class="p-3 bg-slate-950 border-t border-slate-800 flex items-center space-x-2 shrink-0">
+          <input type="text" id="user-input-field" disabled placeholder="Type customer reply (e.g. 'Yes speaking', 'PAN is 1234')..." class="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500 disabled:opacity-50">
+          <button id="btn-send-msg" onclick="handleUserMessage()" disabled class="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2.5 rounded-xl font-semibold text-sm flex items-center space-x-1.5 opacity-50 cursor-not-allowed">
+            <span>Send</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Right Column: State & Logs -->
+      <div class="w-full lg:w-[360px] shrink-0 flex flex-col gap-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+            <div class="flex items-center space-x-2">
+              <i class="fa-solid fa-shield-halved text-indigo-400 text-xs"></i>
+              <span class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Compliance Guardrail Engine</span>
+            </div>
+          </div>
+          <div class="mt-3 space-y-2">
+            <div id="state-0" class="state-badge p-2 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-500 flex justify-between"><span class="font-medium">STATE 0: Greeting & Identity Ask</span><i class="fa-solid fa-lock"></i></div>
+            <div id="state-1" class="state-badge p-2 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-500 flex justify-between"><span class="font-medium">STATE 1: Auth Verification (PAN/DOB)</span><i class="fa-solid fa-lock"></i></div>
+            <div id="state-2" class="state-badge p-2 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-500 flex justify-between"><span class="font-medium">STATE 2: Debt Disclosure & PTP Negotiation</span><i class="fa-solid fa-lock"></i></div>
+            <div id="state-3" class="state-badge p-2 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-500 flex justify-between"><span class="font-medium">STATE 3: Tool Execution & Dispatch</span><i class="fa-solid fa-lock"></i></div>
+            <div id="state-4" class="state-badge p-2 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-500 flex justify-between"><span class="font-medium">STATE 4: Disposition & Wrap-up</span><i class="fa-solid fa-lock"></i></div>
+          </div>
+          
+          <div id="compliance-banner" class="mt-3 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center space-x-3 hidden">
+            <div class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></div>
+            <div>
+              <span class="text-[11px] font-bold text-emerald-400 block uppercase">Identity Verified • Debt Disclosure Authorized</span>
+              <span class="text-[10px] text-slate-400">Account verified via PAN code 1234.</span>
+            </div>
+          </div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl flex-1 flex flex-col min-h-[250px]">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-800 shrink-0">
+            <div class="flex items-center space-x-2">
+              <i class="fa-solid fa-bolt text-amber-400 text-xs"></i>
+              <span class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Live Webhook Inspector</span>
+            </div>
+            <span class="text-[10px] bg-slate-800 text-slate-400 font-mono px-2 py-0.5 rounded">POST /webhook</span>
+          </div>
+          <div id="webhook-logs-container" class="flex-1 mt-3 overflow-y-auto space-y-2.5 font-mono text-xs">
+            <div class="text-slate-600 text-center py-8 text-[11px] italic" id="empty-webhook">Awaiting tool execution...</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    function switchTab(tabId) {} // Simplified for snippet to just stay on simulator
+
+    let isCallActive = false;
+    let timerInterval = null;
+    let callSeconds = 0;
+    let currentState = 0;
+
+    function startCall() {
+      isCallActive = true;
+      document.getElementById('btn-start-call').disabled = true;
+      document.getElementById('btn-start-call').classList.add('opacity-50', 'cursor-not-allowed');
+      document.getElementById('btn-end-call').disabled = false;
+      document.getElementById('btn-end-call').classList.remove('opacity-50', 'cursor-not-allowed');
+      document.getElementById('call-status-indicator').classList.replace('bg-slate-500', 'bg-emerald-500');
+      document.getElementById('call-status-text').innerText = 'Call Connected';
+      document.getElementById('avatar-pulse').classList.remove('hidden');
+      document.getElementById('user-input-field').disabled = false;
+      document.getElementById('btn-send-msg').disabled = false;
+      document.getElementById('btn-send-msg').classList.remove('opacity-50', 'cursor-not-allowed');
+      document.getElementById('quick-replies').classList.remove('hidden');
+      document.getElementById('empty-transcript-msg').classList.add('hidden');
+      document.getElementById('compliance-banner').classList.add('hidden');
+      
+      document.querySelectorAll('.wave-bar').forEach(el => el.style.animationPlayState = 'running');
+
+      callSeconds = 0;
+      timerInterval = setInterval(() => {
+        callSeconds++;
+        const m = String(Math.floor(callSeconds / 60)).padStart(2, '0');
+        const s = String(callSeconds % 60).padStart(2, '0');
+        document.getElementById('call-timer').innerText = `${m}:${s}`;
+      }, 1000);
+
+      updateState(0);
+      setTimeout(() => {
+        addTranscript('agent', 'Hello, this is Maya calling from Kapture Finance. Am I speaking with Mr. Rahul Sharma?');
+      }, 1000);
+    }
+
+    function endCall() {
+      isCallActive = false;
+      clearInterval(timerInterval);
+      document.getElementById('btn-start-call').disabled = false;
+      document.getElementById('btn-start-call').classList.remove('opacity-50', 'cursor-not-allowed');
+      document.getElementById('btn-end-call').disabled = true;
+      document.getElementById('btn-end-call').classList.add('opacity-50', 'cursor-not-allowed');
+      document.getElementById('call-status-indicator').classList.replace('bg-emerald-500', 'bg-rose-500');
+      document.getElementById('call-status-text').innerText = 'Call Ended';
+      document.getElementById('avatar-pulse').classList.add('hidden');
+      document.getElementById('user-input-field').disabled = true;
+      document.getElementById('btn-send-msg').disabled = true;
+      document.getElementById('btn-send-msg').classList.add('opacity-50', 'cursor-not-allowed');
+      document.getElementById('quick-replies').classList.add('hidden');
+      
+      document.querySelectorAll('.wave-bar').forEach(el => el.style.animationPlayState = 'paused');
+    }
+
+    function addTranscript(sender, text) {
+      const container = document.getElementById('transcript-container');
+      const div = document.createElement('div');
+      const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second:'2-digit' });
+      
+      if (sender === 'agent') {
+        div.className = 'bg-slate-800/80 p-3 rounded-lg border border-slate-700 max-w-[85%] self-start';
+        div.innerHTML = `<div class="text-[10px] text-indigo-400 font-bold mb-1 flex items-center space-x-1.5"><div class="w-1.5 h-1.5 rounded-full bg-indigo-400"></div><span>Maya (AI)</span><span class="text-slate-500 font-normal ml-2">${timeStr}</span></div><div class="text-sm">${text}</div>`;
+      } else {
+        div.className = 'bg-slate-800/50 p-3 rounded-lg border border-slate-700/50 max-w-[85%] self-end text-right';
+        div.innerHTML = `<div class="text-[10px] text-emerald-400 font-bold mb-1 flex items-center justify-end space-x-1.5"><span class="text-slate-500 font-normal mr-2">${timeStr}</span><span>Rahul Sharma</span><div class="w-1.5 h-1.5 rounded-full bg-emerald-400"></div></div><div class="text-sm">${text}</div>`;
+      }
+      container.appendChild(div);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function sendQuickReply(text) {
+      document.getElementById('user-input-field').value = text;
+      handleUserMessage();
+    }
+
+    function handleUserMessage() {
+      const input = document.getElementById('user-input-field');
+      const text = input.value.trim();
+      if (!text || !isCallActive) return;
+      
+      addTranscript('customer', text);
+      input.value = '';
+
+      setTimeout(() => {
+        processBotLogic(text);
+      }, 1000);
+    }
+
+    function updateState(state) {
+      currentState = state;
+      for (let i = 0; i <= 4; i++) {
+        const el = document.getElementById(`state-${i}`);
+        if (i === state) {
+          el.className = 'state-badge p-2.5 rounded-lg bg-indigo-900/30 border border-indigo-500/50 text-xs flex justify-between font-medium text-indigo-200';
+          el.querySelector('i').className = 'fa-solid fa-circle-play text-indigo-400';
+        } else if (i < state) {
+          el.className = 'state-badge p-2.5 rounded-lg bg-emerald-950/20 border border-emerald-900/50 text-xs flex justify-between font-medium text-emerald-500';
+          el.querySelector('i').className = 'fa-solid fa-lock-open text-emerald-500';
+        } else {
+          el.className = 'state-badge p-2.5 rounded-lg bg-slate-900/50 border border-slate-800 text-xs flex justify-between font-medium text-slate-500';
+          el.querySelector('i').className = 'fa-solid fa-lock text-slate-700';
+        }
+      }
+    }
+
+    function logWebhook(toolName, args, result) {
+      document.getElementById('empty-webhook').style.display = 'none';
+      const container = document.getElementById('webhook-logs-container');
+      const div = document.createElement('div');
+      div.className = 'bg-slate-950 p-3 rounded-lg border border-slate-800 mb-2';
+      div.innerHTML = `
+        <div class="flex items-center justify-between mb-2">
+          <div class="text-amber-400 font-bold flex items-center space-x-1.5">
+            <i class="fa-solid fa-code text-[10px]"></i>
+            <span>${toolName}</span>
+          </div>
+          <span class="text-[9px] bg-emerald-900/40 text-emerald-400 px-1.5 py-0.5 rounded border border-emerald-800/50">200 OK</span>
+        </div>
+        <div class="text-slate-400 text-[10px] mb-1">Args: <span class="text-slate-300">${JSON.stringify(args)}</span></div>
+        <div class="text-slate-400 text-[10px]">Result: <span class="text-slate-300">${JSON.stringify(result)}</span></div>
+      `;
+      container.appendChild(div);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function processBotLogic(text) {
+      const lower = text.toLowerCase();
+      if (currentState === 0) {
+        if (lower.includes('yes') || lower.includes('haan')) {
+          updateState(1);
+          addTranscript('agent', 'Thank you for confirming. For security purposes, could you please state the last 4 digits of your PAN card or your birth year?');
+        }
+      } else if (currentState === 1) {
+        if (lower.includes('1234')) {
+          logWebhook('verify_customer', { account_id: "ACC-88392", verification_code: "1234" }, { verified: true, customer_name: "Rahul Sharma" });
+          updateState(2);
+          document.getElementById('compliance-banner').classList.remove('hidden');
+          setTimeout(() => {
+            addTranscript('agent', 'Thank you for verifying, Rahul. I am calling regarding your Kapture Finance personal loan. An EMI of ₹8,499 is currently overdue by 12 days. We want to help you clear this today to avoid any impact on your credit score. Can you pay this today?');
+          }, 800);
+        } else {
+          logWebhook('verify_customer', { account_id: "ACC-88392", verification_code: "9999" }, { verified: false });
+          addTranscript('agent', 'I am sorry, that is incorrect. Please provide the correct last 4 digits of your PAN.');
+        }
+      } else if (currentState === 2) {
+        if (lower.includes('friday') || lower.includes('kal')) {
+          updateState(3);
+          logWebhook('log_promise_to_pay', { account_id: "ACC-88392", ptp_date: "2026-08-14", amount: 8499 }, { success: true, ptp_id: "PTP-9921" });
+          logWebhook('send_payment_link', { account_id: "ACC-88392", channel: "SMS" }, { success: true });
+          addTranscript('agent', 'I have updated our records for your payment on Friday, and sent a payment link to your SMS. Thank you.');
+          setTimeout(() => {
+            updateState(4);
+            logWebhook('mark_disposition', { account_id: "ACC-88392", status: "PTP_AGREED" }, { success: true });
+            addTranscript('agent', 'Thank you for your time today, Rahul. Have a great day ahead!');
+            setTimeout(endCall, 2000);
+          }, 2000);
+        }
+      }
+    }
+
+    function clearTranscript() {
+      document.getElementById('transcript-container').innerHTML = '<div id="empty-transcript-msg" class="h-full flex flex-col items-center justify-center text-slate-500 text-center p-6"><div class="w-12 h-12 rounded-full bg-slate-800 flex items-center justify-center text-slate-400 mb-3"><i class="fa-solid fa-phone-volume text-xl"></i></div><p class="text-sm font-medium">No active call in progress</p></div>';
+      document.getElementById('webhook-logs-container').innerHTML = '<div class="text-slate-600 text-center py-8 text-[11px] italic" id="empty-webhook">Awaiting tool execution...</div>';
+      document.getElementById('compliance-banner').classList.add('hidden');
+      updateState(0);
+    }
+  </script>
+</body>
+</html>
