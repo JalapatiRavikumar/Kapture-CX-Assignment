@@ -69,7 +69,7 @@ app.post('/webhook', (req, res) => {
   return res.status(200).json({ status: "acknowledged" });
 });
 
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT || 8085;
 app.listen(PORT, () => {
   console.log(`Kapture Mock Collections Webhook Server running on port ${PORT}`);
 });

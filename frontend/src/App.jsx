@@ -60,17 +60,19 @@ function useTTS() {
   }, []);
 
   const speak = useCallback((text) => {
-    if (!ttsEnabled || !synth.current) return;
+    if (!ttsEnabled || !synth.current) return Promise.resolve();
     synth.current.cancel();
-    const utt = new SpeechSynthesisUtterance(text);
-    if (voiceRef.current) utt.voice = voiceRef.current;
-    utt.rate = 1.05;
-    utt.pitch = 1.1;
-    utt.volume = 1;
-    utt.onstart = () => setSpeaking(true);
-    utt.onend = () => setSpeaking(false);
-    utt.onerror = () => setSpeaking(false);
-    synth.current.speak(utt);
+    return new Promise((resolve) => {
+      const utt = new SpeechSynthesisUtterance(text);
+      if (voiceRef.current) utt.voice = voiceRef.current;
+      utt.rate = 1.05;
+      utt.pitch = 1.1;
+      utt.volume = 1;
+      utt.onstart = () => setSpeaking(true);
+      utt.onend = () => { setSpeaking(false); resolve(); };
+      utt.onerror = () => { setSpeaking(false); resolve(); };
+      synth.current.speak(utt);
+    });
   }, [ttsEnabled]);
 
   const stopSpeak = useCallback(() => {
@@ -253,6 +255,7 @@ const INITIAL_LOGS = [
 export default function App() {
   const [tab, setTab] = useState('simulator');
   const [isCallActive, setIsCallActive] = useState(false);
+  const [isEnding, setIsEnding] = useState(false); // call is wrapping up (speech still playing)
   const [callSeconds, setCallSeconds] = useState(0);
   const [currentState, setCurrentState] = useState(0);
   const [transcript, setTranscript] = useState([]);
@@ -299,6 +302,7 @@ export default function App() {
 
   const startCall = () => {
     setIsCallActive(true);
+    setIsEnding(false);
     goToState(0);
     setTranscript([]);
     setWebhookLogs([]);
@@ -306,15 +310,32 @@ export default function App() {
     setTimeout(() => addMsg('agent', 'Hello, this is Maya calling from Kapture Finance. Am I speaking with Mr. Rahul Sharma?'), 800);
   };
 
-  const endCall = () => {
+  const endCall = (forceStopSpeech = false) => {
     setIsCallActive(false);
-    stopSpeak();
+    setIsEnding(false);
+    if (forceStopSpeech) stopSpeak();
   };
+
+  // Speaks a final closing message, waits for it to fully finish, then ends the call.
+  const speakFinalAndEnd = useCallback((msg) => {
+    goToState(4);
+    setIsEnding(true); // keep buttons visible but disabled while speech plays
+    const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    setTranscript(prev => [...prev, { sender: 'agent', text: msg, timeStr }]);
+    // speak() returns a Promise — wait for TTS to complete before ending
+    speak(msg).then(() => {
+      setTimeout(() => {
+        setIsCallActive(false);
+        setIsEnding(false);
+      }, 600); // natural pause after speech ends
+    });
+  }, [speak, goToState]);
 
   const clearAll = () => {
     setTranscript([]);
     setWebhookLogs([]);
     setShowComplianceBanner(false);
+    setIsEnding(false);
     goToState(0);
     stopSpeak();
   };
@@ -350,31 +371,29 @@ export default function App() {
       }
     } else if (cur === 2) {
       if (lower.includes('friday') || lower.includes('tomorrow') || lower.includes('kal') || lower.includes('perso') || lower.includes('pay')) {
+        // STATE 2 → 3 → 4: Log PTP, send link, then speak ONE combined closing message
         logWebhook('log_promise_to_pay', { account_id: 'ACC-88392', ptp_date: '2026-08-14', amount: 8499 }, { success: true, ptp_id: 'PTP-9312' });
         logWebhook('send_payment_link', { account_id: 'ACC-88392', channel: 'SMS' }, { success: true, message: 'Link sent' });
+        logWebhook('mark_disposition', { account_id: 'ACC-88392', status: 'PTP_AGREED', notes: 'PTP by Friday' }, { success: true });
         setTimeout(() => {
           goToState(3);
-          addMsg('agent', "That's great, Rahul! I've logged your promise to pay ₹8,499 by Friday and sent a payment link to your registered number. Thank you for your time. Have a great day!");
-          setTimeout(() => {
-            goToState(4);
-            logWebhook('mark_disposition', { account_id: 'ACC-88392', status: 'PTP_AGREED', notes: 'PTP by Friday' }, { success: true });
-            setTimeout(endCall, 3000);
-          }, 2500);
+          // Single combined message — ONE transcript entry, ONE TTS utterance, call ends after it finishes
+          speakFinalAndEnd(
+            "That\u2019s great, Rahul! I\u2019ve logged your promise to pay \u20b98,499 by Friday and a payment link has been sent to your registered number. Thank you for your time. Have a great day!"
+          );
         }, 800);
       } else if (lower.includes('paid') || lower.includes('already') || lower.includes('upi')) {
         setTimeout(() => addMsg('agent', 'I understand. Could you share the approximate time and UPI reference if you have it handy so I can update our records?'), 1000);
       } else if (lower.includes('stop') || lower.includes('do not call') || lower.includes('dnc')) {
         logWebhook('mark_disposition', { account_id: 'ACC-88392', status: 'DO_NOT_CALL' }, { success: true });
         setTimeout(() => {
-          goToState(4);
-          addMsg('agent', 'Your request has been registered. You will not receive any further calls from us. Have a good day.');
-          setTimeout(endCall, 3000);
+          speakFinalAndEnd('Understood. Your request has been registered. You will not receive any further calls from us. Have a good day.');
         }, 800);
       } else {
         setTimeout(() => addMsg('agent', "I understand, Rahul. We want to work with you on this. Even a partial payment today would help. Can you commit to a date?"), 1000);
       }
     }
-  }, [addMsg, logWebhook, endCall]);
+  }, [addMsg, logWebhook, endCall, speakFinalAndEnd]);
 
   const handleSend = (e) => {
     if (e) e.preventDefault();
@@ -386,7 +405,7 @@ export default function App() {
   };
 
   const quickReply = (text) => {
-    if (!isCallActive) return;
+    if (!isCallActive || isEnding) return;
     addMsg('customer', text);
     setTimeout(() => processBotLogic(text), 500);
   };
@@ -564,11 +583,11 @@ export default function App() {
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                   <div style={{ display: 'flex', gap: 8 }}>
-                    <button onClick={startCall} disabled={isCallActive} style={{ flex: 1, background: isCallActive ? 'rgba(34,197,94,0.2)' : '#16a34a', color: isCallActive ? '#86efac' : '#fff', border: 'none', borderRadius: 12, padding: '12px 0', fontWeight: 700, fontSize: 13, cursor: isCallActive ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, transition: 'all 0.2s', opacity: isCallActive ? 0.5 : 1 }}>
+                    <button onClick={startCall} disabled={isCallActive || isEnding} style={{ flex: 1, background: (isCallActive || isEnding) ? 'rgba(34,197,94,0.2)' : '#16a34a', color: (isCallActive || isEnding) ? '#86efac' : '#fff', border: 'none', borderRadius: 12, padding: '12px 0', fontWeight: 700, fontSize: 13, cursor: (isCallActive || isEnding) ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, transition: 'all 0.2s', opacity: (isCallActive || isEnding) ? 0.5 : 1 }}>
                       <i className="fa-solid fa-phone-flip"></i> Initiate Call
                     </button>
-                    <button onClick={endCall} disabled={!isCallActive} style={{ flex: 1, background: 'rgba(239,68,68,0.15)', color: '#fca5a5', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 12, padding: '12px 0', fontWeight: 700, fontSize: 13, cursor: !isCallActive ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, transition: 'all 0.2s', opacity: !isCallActive ? 0.5 : 1 }}>
-                      <i className="fa-solid fa-phone-slash"></i> Hang Up
+                    <button onClick={() => endCall(true)} disabled={!isCallActive && !isEnding} style={{ flex: 1, background: 'rgba(239,68,68,0.15)', color: '#fca5a5', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 12, padding: '12px 0', fontWeight: 700, fontSize: 13, cursor: (!isCallActive && !isEnding) ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, transition: 'all 0.2s', opacity: (!isCallActive && !isEnding) ? 0.5 : 1 }}>
+                      <i className="fa-solid fa-phone-slash"></i> {isEnding ? 'Force End' : 'Hang Up'}
                     </button>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11, color: '#64748b', paddingInline: 4 }}>
@@ -619,20 +638,42 @@ export default function App() {
                 ))}
               </div>
 
-              {/* Quick replies */}
-              {isCallActive && (
-                <div style={{ padding: '8px 12px', borderTop: '1px solid #0f172a', background: '#020617', display: 'flex', alignItems: 'center', gap: 6, overflowX: 'auto', flexShrink: 0 }}>
-                  <span style={{ fontSize: 9, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.1em', whiteSpace: 'nowrap', fontFamily: 'monospace' }}>Quick Prompts:</span>
-                  {[
-                    { text: 'yes', label: '"Yes, speaking"', style: { background: '#1e293b', color: '#cbd5e1', border: '1px solid #334155' } },
-                    { text: '1234', label: '"PAN 1234 (Auth Pass)"', style: { background: 'rgba(99,102,241,0.1)', color: '#a5b4fc', border: '1px solid rgba(99,102,241,0.3)' } },
-                    { text: '9999', label: '"PAN 9999 (Fail)"', style: { background: 'rgba(239,68,68,0.08)', color: '#fca5a5', border: '1px solid rgba(239,68,68,0.2)' } },
-                    { text: 'I will pay on Friday.', label: '"Pay on Friday (PTP)"', style: { background: 'rgba(34,197,94,0.08)', color: '#86efac', border: '1px solid rgba(34,197,94,0.2)' } },
-                    { text: 'I already paid.', label: '"Already Paid"', style: { background: 'rgba(245,158,11,0.08)', color: '#fcd34d', border: '1px solid rgba(245,158,11,0.2)' } },
-                    { text: 'Stop calling me!', label: '"Request DNC"', style: { background: 'rgba(239,68,68,0.06)', color: '#f87171', border: '1px solid rgba(239,68,68,0.15)' } },
-                  ].map((q, i) => (
-                    <button key={i} onClick={() => quickReply(q.text)} style={{ ...q.style, padding: '5px 10px', borderRadius: 8, fontSize: 11, cursor: 'pointer', whiteSpace: 'nowrap', fontWeight: 500 }}>{q.label}</button>
-                  ))}
+              {/* Quick replies — context-aware per conversation state */}
+              {(isCallActive || isEnding) && (
+                <div style={{ padding: '8px 12px', borderTop: '1px solid #0f172a', background: '#020617', display: 'flex', flexDirection: 'column', gap: 6, flexShrink: 0 }}>
+                  <span style={{ fontSize: 9, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.1em', fontFamily: 'monospace' }}>Quick Prompts ({isEnding ? 'Call Ending...' : `STATE ${currentState}`}):</span>
+                  <div style={{ display: 'flex', gap: 6, overflowX: 'auto', flexWrap: 'wrap' }}>
+                    {/* STATE 0: Greeting — are you Rahul? */}
+                    {currentState === 0 && [
+                      { text: 'yes', label: '"Yes, speaking"', style: { background: '#1e293b', color: '#cbd5e1', border: '1px solid #334155' } },
+                      { text: 'no', label: '"No, wrong number"', style: { background: 'rgba(239,68,68,0.08)', color: '#fca5a5', border: '1px solid rgba(239,68,68,0.2)' } },
+                    ].map((q, i) => (
+                      <button key={i} onClick={() => quickReply(q.text)} disabled={isEnding} style={{ ...q.style, padding: '5px 10px', borderRadius: 8, fontSize: 11, cursor: isEnding ? 'not-allowed' : 'pointer', whiteSpace: 'nowrap', fontWeight: 500, opacity: isEnding ? 0.4 : 1 }}>{q.label}</button>
+                    ))}
+                    {/* STATE 1: Identity Verification */}
+                    {currentState === 1 && [
+                      { text: '1234', label: '"PAN 1234 (Auth Pass)"', style: { background: 'rgba(99,102,241,0.1)', color: '#a5b4fc', border: '1px solid rgba(99,102,241,0.3)' } },
+                      { text: '9999', label: '"PAN 9999 (Fail)"', style: { background: 'rgba(239,68,68,0.08)', color: '#fca5a5', border: '1px solid rgba(239,68,68,0.2)' } },
+                      { text: '1995', label: '"DOB 1995 (Auth Pass)"', style: { background: 'rgba(99,102,241,0.1)', color: '#a5b4fc', border: '1px solid rgba(99,102,241,0.3)' } },
+                    ].map((q, i) => (
+                      <button key={i} onClick={() => quickReply(q.text)} disabled={isEnding} style={{ ...q.style, padding: '5px 10px', borderRadius: 8, fontSize: 11, cursor: isEnding ? 'not-allowed' : 'pointer', whiteSpace: 'nowrap', fontWeight: 500, opacity: isEnding ? 0.4 : 1 }}>{q.label}</button>
+                    ))}
+                    {/* STATE 2: Negotiation — after auth */}
+                    {currentState === 2 && [
+                      { text: 'I will pay on Friday.', label: '"Pay on Friday (PTP)"', style: { background: 'rgba(34,197,94,0.08)', color: '#86efac', border: '1px solid rgba(34,197,94,0.2)' } },
+                      { text: 'I already paid.', label: '"Already Paid"', style: { background: 'rgba(245,158,11,0.08)', color: '#fcd34d', border: '1px solid rgba(245,158,11,0.2)' } },
+                      { text: 'Stop calling me!', label: '"Request DNC"', style: { background: 'rgba(239,68,68,0.06)', color: '#f87171', border: '1px solid rgba(239,68,68,0.15)' } },
+                      { text: 'I cannot pay the full amount.', label: '"Hardship"', style: { background: 'rgba(168,85,247,0.08)', color: '#d8b4fe', border: '1px solid rgba(168,85,247,0.2)' } },
+                    ].map((q, i) => (
+                      <button key={i} onClick={() => quickReply(q.text)} disabled={isEnding} style={{ ...q.style, padding: '5px 10px', borderRadius: 8, fontSize: 11, cursor: isEnding ? 'not-allowed' : 'pointer', whiteSpace: 'nowrap', fontWeight: 500, opacity: isEnding ? 0.4 : 1 }}>{q.label}</button>
+                    ))}
+                    {/* STATE 3/4: Wrapping up — no more inputs */}
+                    {(currentState === 3 || currentState === 4) && (
+                      <span style={{ fontSize: 11, color: '#475569', fontStyle: 'italic', alignSelf: 'center' }}>
+                        {isEnding ? '⏳ Maya is finishing the call...' : '✅ Call wrap-up complete.'}
+                      </span>
+                    )}
+                  </div>
                 </div>
               )}
 
